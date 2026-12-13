@@ -58,3 +58,7 @@ h3{font-size:1.125rem;line-height:1.25;letter-spacing:-.018em}
 .world-mark[hidden]{display:none}
 
 .intro-detail{max-width:29rem;margin-top:1rem;font-size:1rem;line-height:1.6}
+
+.nav-inner{box-shadow:none;transition:box-shadow .18s ease}
+html[data-header-scrolled] .nav-inner{box-shadow:0 10px 18px -13px rgba(0,0,0,.42)}
+@media(prefers-reduced-motion:reduce){.nav-inner{transition:none}}
