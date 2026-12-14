@@ -185,8 +185,11 @@ function App(){
       </section>
       <section id="contact" className="section contact">
         <h2>Let’s grab a coffee!</h2>
-        <p className="contact-note">Good coffee. Hard problems. What are you building?</p>
-        <a className="email" href="https://github.com/boomgoat">Find me on GitHub <span aria-hidden="true">↗</span></a>
+        <p className="contact-note">Talk shop, trade ideas or just hang out!</p>
+        <div className="contact-links">
+          <a className="email" href="mailto:talhaiqbal11@gmail.com">talhaiqbal11@gmail.com</a>
+          <a className="email" href="https://github.com/boomgoat">Find me on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
         
       </section>
     </main></>;

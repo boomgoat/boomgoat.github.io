@@ -30,7 +30,8 @@ h3{font-size:1.125rem;line-height:1.25;letter-spacing:-.018em}
 .contact{padding-bottom:clamp(7rem,15vw,13rem)}
 .contact h2{margin-bottom:1rem}
 .contact-note{color:#353535;max-width:27rem;margin-bottom:1rem}
-.contact .email{font-weight:700}
+.contact-links{display:flex;flex-wrap:wrap;gap:.35rem 1.4rem}
+.contact .email{font-weight:700;overflow-wrap:anywhere}
 .email{position:relative;z-index:1;display:inline-block;padding:.25rem 0}
 
 @media(max-width:680px){
