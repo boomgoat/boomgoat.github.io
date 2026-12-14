@@ -1,5 +1,5 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {seedDoodles, advanceDoodles} from './doodle-physics.js';
+import {seedDoodles, advanceDoodles, pushCursorRipple} from './doodle-physics.js';
 import {createRoot} from 'react-dom/client';
 import './style.css';
 
@@ -35,7 +35,7 @@ const pen = {
   knot:'M5 25c14-3 26-19 18-19-12 1-4 28 9 23 6-2 3-10-3-8-7 3-13 13-22 8',
 };
 const shapes=Object.values(pen);
-const guardSelector='h1,h2,.intro,.work-list h3,.work-list p,.roles li,.email,.motion-toggle';
+const guardSelector='h1,h2,.intro,.work-list h3,.work-list p,.roles li,.email,.contact-note,.motion-toggle';
 function DoodleField({moving}){
   const art=useRef(null);
   const live=useRef(null);
@@ -97,8 +97,31 @@ function DoodleField({moving}){
     const world=live.current;
     if(!world||!moving) return;
     world.last=0;
+    const layer=art.current;
+    let previous=null;
+    const trail=[];
+    const clearTrail=()=>{previous=null;trail.length=0;};
+    const onPointer=event=>{
+      // Touch scrolling is not a ripple gesture. Don’t consume clicks or focus.
+      if(event.pointerType!=='mouse') return;
+      if(document.hidden) return;
+      const box=layer.getBoundingClientRect();
+      const point={x:event.clientX-box.left,y:event.clientY-box.top};
+      if(previous){
+        if(trail.length<12) trail.push([previous,point]);
+        else trail[trail.length-1][1]=point;
+      }
+      previous=point;
+    };
+    window.addEventListener('pointermove',onPointer,{passive:true});
+    document.documentElement.addEventListener('pointerleave',clearTrail);
+    window.addEventListener('blur',clearTrail);
+    window.addEventListener('scroll',clearTrail,{passive:true});
+    document.addEventListener('visibilitychange',clearTrail);
     const tick=now=>{
       if(world.last&&world.width&&world.height){
+        for(const [from,to] of trail) pushCursorRipple(world.dots,from,to);
+        trail.length=0;
         advanceDoodles(world.dots,Math.min((now-world.last)/1000,.05),world.width,world.height);
         world.draw(false);
       }
@@ -106,7 +129,14 @@ function DoodleField({moving}){
       world.frame=requestAnimationFrame(tick);
     };
     world.frame=requestAnimationFrame(tick);
-    return()=>cancelAnimationFrame(world.frame);
+    return()=>{
+      cancelAnimationFrame(world.frame);
+      window.removeEventListener('pointermove',onPointer);
+      document.documentElement.removeEventListener('pointerleave',clearTrail);
+      window.removeEventListener('blur',clearTrail);
+      window.removeEventListener('scroll',clearTrail);
+      document.removeEventListener('visibilitychange',clearTrail);
+    };
   },[moving]);
   return <div ref={art} className="doodle-world" aria-hidden="true">{Array.from({length:70},(_,i)=>
     <svg key={i} className="world-mark" viewBox="0 0 42 39" focusable="false"><path d={shapes[(i*7+Math.floor(i/4))%shapes.length]} vectorEffect="non-scaling-stroke"/></svg>
@@ -154,8 +184,9 @@ function App(){
         <ul className="roles">{roles.map(([date,company,role])=><li key={company}><span className="date">{date}</span><div><h3>{company}</h3><p>{role}</p></div></li>)}</ul>
       </section>
       <section id="contact" className="section contact">
-        <h2>Contact</h2>
-        <a className="email" href="https://github.com/boomgoat">Find me on GitHub</a>
+        <h2>Let’s grab a coffee!</h2>
+        <p className="contact-note">Good coffee. Hard problems. What are you building?</p>
+        <a className="email" href="https://github.com/boomgoat">Find me on GitHub <span aria-hidden="true">↗</span></a>
         
       </section>
     </main></>;

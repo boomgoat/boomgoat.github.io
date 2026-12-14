@@ -31,9 +31,49 @@ export function seedDoodles(width, height, count=SIZE) {
   });
 }
 
+// A moving pointer sweeps a capsule through the field. Push away from the
+// nearest point on its path, not just the event endpoint (fast moves still hit).
+const CURSOR_RADIUS = 120;
+const DRIFT_SPEED = 42;
+const RIPPLE_SPEED_LIMIT = 125;
+
+export function pushCursorRipple(dots, from, to) {
+  const dx=to.x-from.x,dy=to.y-from.y;
+  const length=Math.hypot(dx,dy);
+  if(length<2) return 0;
+  const ux=dx/length,uy=dy/length;
+  const amount=Math.min(length,32)*2.1;
+  let hits=0;
+  for(const p of dots){
+    const along=Math.max(0,Math.min(length,(p.x-from.x)*ux+(p.y-from.y)*uy));
+    const px=p.x-(from.x+ux*along),py=p.y-(from.y+uy*along);
+    const distance=Math.hypot(px,py),reach=CURSOR_RADIUS+p.radius;
+    if(distance>=reach) continue;
+    const side=p.glyph%2===0?1:-1;
+    const nx=distance>.01?px/distance:-uy*side;
+    const ny=distance>.01?py/distance:ux*side;
+    const kick=amount*(1-distance/reach)**2;
+    p.vx+=kick*(nx+.14*ux);
+    p.vy+=kick*(ny+.14*uy);
+    const speed=Math.hypot(p.vx,p.vy);
+    if(speed>RIPPLE_SPEED_LIMIT){
+      p.vx*=RIPPLE_SPEED_LIMIT/speed;
+      p.vy*=RIPPLE_SPEED_LIMIT/speed;
+    }
+    hits++;
+  }
+  return hits;
+}
+
 export function advanceDoodles(dots, seconds, width, height) {
   let collisions=0;
   for (const p of dots) {
+    // Ripple energy settles back to a slow drift; bumping neighbors still works.
+    const speed=Math.hypot(p.vx,p.vy);
+    if(speed>DRIFT_SPEED){
+      const scale=(DRIFT_SPEED+(speed-DRIFT_SPEED)*Math.exp(-2.3*seconds))/speed;
+      p.vx*=scale; p.vy*=scale;
+    }
     p.x+=p.vx*seconds;
     p.y+=p.vy*seconds;
     p.angle=(p.angle+p.spin*seconds)%360;
